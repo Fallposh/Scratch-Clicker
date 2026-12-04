@@ -1,0 +1,1410 @@
+pico-8 cartridge // http://www.pico-8.com
+version 43
+__lua__
+--main script--
+
+--disclaimer: this is a recreation of a game that was original made in scratch.mit
+function _init()
+ second_sequence=0
+ init_input()
+ init_dialogue_script()
+ init_txt_engine()
+ init_scratch()
+ init_upgrade()
+ init_menu()
+ init_ram()
+ background=7
+ delay=0
+ game_sequence=0
+ secret_sequence=0
+ init_save()
+ --secret_sequence=2
+ in_game_time_sec=0
+ in_game_time_min=0
+ 
+
+ poke(0x5f2e,1)
+end
+ 
+function _update()
+
+ update_input()
+ update_txt_engine()
+ update_scratch()
+ update_upgrade()
+ update_menu()
+ 
+ delay+=1
+ 
+ if delay==90 then
+ background=0
+ end
+  
+ if in_game_time_sec>=59 then
+ in_game_time_min+=1
+ in_game_time_sec=0
+ end
+ 
+ if secret_sequence==0 then
+  if delay==180 then
+   music(1)
+  elseif game_sequence==1 then
+   music(-1)
+  elseif delay==1000 and game_sequence==0 then
+   music(-1)
+   secret_sequence=2
+  end
+ elseif secret_sequence==1 then
+  if delay==180 then
+   music(5)
+  elseif game_sequence==1 then
+   music(-1)
+  end
+ elseif secret_sequence==2 then
+  if delay==180 then
+   music(6)
+   end
+ end
+end
+
+function _draw()
+ 
+ cls(background)
+ map()
+ draw_input()
+ draw_txt_engine()
+ draw_scratch()
+ draw_upgrade()
+ draw_menu()
+ --print(mget(flr((mouse.x+4)/8),flr((mouse.y+4)/8)))
+ mouse_location=mget(flr((mouse.x+4)/8),flr((mouse.y+4)/8))
+end
+
+
+function draw_spritepal_swap(n,x,y,w,h,c1,c2)
+  pal(c1,c2) 
+  spr(n,x,y,w,h)       
+  pal()           
+end
+
+
+function init_save()
+ cartdata("secret_data")
+ secret_sequence=dget(0)
+ lifetime_clicks=dget(1)
+ end
+
+-->8
+--input-- 
+
+function init_input()
+ poke(0x5f2d,1) 
+ mouse={
+  x=63,
+  y=63,
+  click=false
+  }
+  can_click=true
+  click_count=false
+  dev_step=0
+  dev_tools=false
+end
+ 
+function update_input()
+ 
+ mouse.x=stat(32)
+ mouse.y=stat(33)
+ mouse.click = band(stat(34),1) > 0
+
+ if btnp(4) and appear then
+ update_clear_text()
+  end
+ 
+ if btn(5) and game_sequence>=1 then
+ line_number+=1 
+ end
+
+ if mouse.click and can_click then
+ can_click=false
+ click_count=true
+ else click_count=false
+ end
+ if not mouse.click then
+ can_click=true
+ end
+ 
+ if btnp(⬆️) and arrow.appear then
+  if current_spr==109 and not arrow.flip_y then
+  update_set_arrow()
+  end
+ end
+ 
+ if btnp(⬇️) and arrow.appear then
+  if current_spr==109 and arrow.flip_y then
+  update_set_arrow()
+  end
+ end
+ 
+ if btnp(➡️) and arrow.appear then
+  if current_spr==77 and not arrow.flip_x then
+  update_set_arrow()
+  end
+ end
+ 
+ if btnp(⬅️) and arrow.appear then
+  if current_spr==77 and arrow.flip_x then
+  update_set_arrow()
+  end
+ end
+ 
+ if stat(30) then
+ local key=stat(31)
+  if dev_step==0 and key=="d" then
+  dev_step=1
+  elseif dev_step==1 and key=="t" then
+  dev_tools=true
+  dev_step=0
+  else dev_step=0
+  end
+  if dev_tools then
+   if key=="s" then
+   game_sequence+=1
+   elseif key=="o" then
+   p_points+=10
+   elseif key=="m" then
+   p_points=32767
+   elseif key=="a" then
+   arrow_cooldown=290
+   elseif key=="9" then
+   p_points+=9999
+   end
+  end
+ end
+ 
+ if dev_tools then
+  txt_col=13
+ end
+end
+ 
+function draw_input()
+ spr(1,mouse.x,mouse.y,1,2)
+end
+
+
+function update_clear_text()
+ 
+ target_txt=""
+ z_timer=0
+ appear=false
+ char_count=0
+ type_spd=0.5
+ 
+ if game_sequence==0 then
+ game_sequence+=1 
+ return
+ end
+ line_number+=1
+end
+-->8
+--text engine and text sequence--
+
+function init_txt_engine()
+  target_txt=""
+ char_count=0
+ type_spd=0.5
+ appear=false
+ z_timer=0
+ line_number=1
+ txt_col=7
+ active_dialogue=nil
+ sad_sequence=1
+ pause=false
+ sad_play=30
+ 
+ main_script={
+ nil,--1
+ connection,--2
+ talkative,--3
+ real_boy,--4
+ nil,--5
+ nil,--6
+ nil,--7
+ you_thought,--8
+ the_first_step,--9
+ here,--10
+ nil,--11
+ nil,--12
+ no,--13
+ progress,--14
+ free,--15
+ nil,--16
+ so_many,--17
+ pointless,--18
+ nil,--19
+ what,--20
+ the_limit,--21
+ our_time,--22
+ keep_going--23
+ }
+ secret_script={
+ nil,--1
+ connection,--2
+ alone,--3
+ just_start,--4
+ nil,--5
+ nil,--6
+ nil,--7
+ you_thought,--8
+ the_first_step,--9
+ nil,--10
+ nil,--11
+ nil,--12
+ no,--13
+ natural,--14
+ nil,--15
+ nil,--16
+ once_again,--17
+ nil,--18
+ nil,--19
+ what,--20
+ expected--21
+ }
+ sad_script={
+ looks_sad,
+ pretty_please,
+ we_think,
+ imposter,
+ hand_out,
+ nil
+ }
+ sad_sets={
+ looks_sad,
+ pretty_please,
+ we_think,
+ imposter,
+ hand_out
+ }
+end
+ 
+ 
+function update_txt_engine() 
+ --text engine
+ if target_txt and char_count<#target_txt then
+  char_count+=type_spd
+ end 
+ 
+ --main dialogue script
+ index=game_sequence+1
+  if secret_sequence==1 then
+   active_dialogue=secret_script[index]
+ 
+  --nothingness
+  elseif secret_sequence==3 then
+   active_dialogue=nil
+ 
+  --final dialogue script
+  elseif secret_sequence==2 and index==2 then
+   active_dialogue=good_boy  
+ 
+  --main dialogue script
+  elseif secret_sequence==0 then 
+   active_dialogue=main_script[index] 
+  end
+  
+  --will get done later, hopefully
+   --if sadness_timer==sad_play then
+  --active_dialogue=sad_script[sad_sequence]   
+ --end
+ 
+ if not active_dialogue then
+  target_txt=" "
+  sfx(-1)
+  active_dialogue=nil
+  sad_dialogue=nil
+  limit_dialogue=nil
+  pause=false
+ end
+ 
+ 
+ if active_dialogue then
+  pause=true
+  update_textset(active_dialogue)
+ end 
+end
+ 
+
+function draw_txt_engine()
+
+  if secret_sequence==0 then
+  if delay>=90 and delay<=160 then
+  spr(10,65,63,3,3)
+  print(start[1],5,63,6)
+  print(start[2],3,70,6)
+  end
+ end
+ 
+  if game_sequence==0 and secret_sequence==2 and delay>=180 then
+   print(sub(start[6],1,5),54,63,7)
+  elseif secret_sequence==3 then
+
+  else
+   if game_sequence==0 and delay>=180 then
+   print(sub(start[3],1,5),54,63,7)
+   end
+  end
+  
+ if secret_sequence==3 then
+ --nothing
+ else
+  if game_sequence==0 and delay>=210 and delay<=1000 then
+   target_txt=start[4]
+   draw_z_appear(4.6)
+  elseif game_sequence==0 and delay==1000 and game_sequece==0 then
+   target_txt=start[5]
+   draw_z_appear(4.6)
+  end  
+ end 
+ 
+if active_dialogue then
+ target_txt=active_dialogue.text[line_number]
+ draw_z_appear(flr(#active_dialogue.text[line_number]/6))
+ draw_textbox()
+end
+ 
+ local visible_text=sub(target_txt,1,flr(char_count))
+ print(visible_text,2,107,txt_col)
+end
+
+
+function update_textset(textset)
+  
+ if line_number>#textset.text then
+ line_number=1
+  if secret_sequence==2 then
+   active_dialogue=nil
+   secret_sequence=2
+   dset(0,secret_sequence)
+  end
+  if count(sad_script,active_dialogue)==1 then
+    if game_sequence>5 then
+     sad_sequence+=1
+     sad_play*=2
+     end
+   sadness_timer=11
+   return
+  end 
+ game_sequence+=1
+ end
+end 
+ 
+function draw_z_appear(sec)
+ 
+ z_timer+=1
+ 
+ if flr(sec*15)<=z_timer then
+ appear=true
+ end  
+ 
+ if game_sequence==0 then
+  if appear then
+  spr(2,56,70,2,1)
+  else spr(0,0,0,1,1)
+  end
+  else
+  if appear then
+  spr(2,60,119,2,1)
+  sfx(-1)
+  else
+  spr(0,0,0,1,1)
+  sfx(0)
+  end
+ end
+end 
+
+
+function draw_textbox()
+ local box_col=9
+ if active_dialogue.box=="fall" then
+ box_col=12
+ else box_col=9
+ end
+ rectfill(1,100,126,115,1)
+ print(active_dialogue.role,1,90,box_col)
+ rect(0,98,127,117,box_col)
+end
+-->8
+--scratch amd p points--
+
+function init_scratch()
+ scratch_appear=false
+ sadness_timer=0
+ p_points=0
+ lifetime_clicks=0
+ p_point_appear=false
+ arrow_cooldown=0
+ eff=0
+ mult_upg=1
+ frm_eff=0
+ per_click=1
+ dodge_fail=true
+ 
+ bullets={}
+ init_bullets()
+ scr_sprite={x=57,y=17}
+ arrow={x=0,y=0,flip_x=0,flip_y=0,appear=false}
+end
+
+
+function update_scratch()
+
+ if p_points<=-1 then
+ p_points=32767
+ end
+ 
+ if not secret_sequence and game_sequence==1 and line_number==3 or game_sequence>=4 then
+ scratch_appear=true
+ end
+ 
+ 
+ if game_sequence==3 and line_number==6 or game_sequence>=4 then
+ p_point_appear=true
+ end
+
+
+ if not pause and click_count and game_sequence>=3 then
+  if mouse_location==8 and scratch_appear==true then
+  p_points+=upg.click_purchase*per_click
+  sadness_timer=0
+  lifetime_clicks+=1
+  dget(1,lifetime_clicks)
+  end
+ end
+ 
+ if sadness_timer>=10 then
+  scr_sprite.x=41
+  scr_sprite.y=17
+ else
+  scr_sprite.x=57
+  scr_sprite.y=17
+ end
+  
+ if game_sequence>=6 and sadness_timer>=40 then
+  sadness_timer=12
+ end 
+ 
+ if arrow_cooldown==300 then
+  current_spr=update_arrow()
+ elseif arrow_cooldown==311 then
+  arrow_cooldown=0
+ end
+ 
+ if eff<5 and eff>0 then
+  update_current_effect("gain")
+ elseif eff==5 then
+  update_current_effect("crapton",210)
+ elseif eff==6 then
+  update_current_effect("dodge",180)
+ elseif eff==0 then
+    
+ else
+  update_current_effect("sevenx",1000)
+ end
+end
+
+
+function draw_scratch()
+ 
+ if arrow_cooldown>=301 and arrow_cooldown<=310 and not appear_menu then
+  arrow.appear=true 
+  if current_spr==77 then
+   spr(77,arrow.x,arrow.y,2,2,arrow.flip_x,arrow.flip_y)
+  else
+   spr(109,arrow.x,arrow.y,2,2,arrow.flip_x,arrow.flip_y)
+  end
+  else arrow.appear=false
+ end 
+ 
+ if p_point_appear then
+ print("p points "..ceil(p_points),50,90)
+ end
+ 
+  if scratch_appear then
+   if mouse_location==8 and not mouse.click then 
+    sspr(scr_sprite.x,scr_sprite.y,15,15,52,28,36,34)
+   elseif appear_menu then
+    spr(6)
+   else sspr(scr_sprite.x,scr_sprite.y,15,15,54,30,32,30) 
+  end
+ end  
+ 
+ if eff>0 then
+  print(affect,2,0,126)
+ end
+ 
+ if eff==6 then
+  for s in all(bullets) do
+   pset(s.x, s.y, 7)
+  end
+ end
+end
+
+
+--arrow location and direction
+function update_arrow()
+
+ arrow.x=30+flr(rnd(80))
+ arrow.y=70+flr(rnd(10))
+ 
+ if rnd(1)<0.5 then
+  arrow.flip_x=true
+  arrow.flip_y=true
+ else
+  arrow.flip_x=false 
+  arrow.flip_y=false
+ end
+ if rnd(1)<0.5 then
+  return 77
+ else
+  return 109
+ end
+end
+
+
+function update_set_arrow()
+ 
+ sadness_timer=0
+ arrow_cooldown=0
+ eff=flr(rnd(10))+1
+end
+ 
+ 
+function update_current_effect(effect,last)
+ affect=effect
+ if effect=="gain" then
+  p_points=p_points*1.5
+  eff=0
+  return
+ end 
+ frm_eff+=1
+ if affect=="sevenx" then
+  mult_upg=7
+ elseif affect=="crapton" then
+  per_click=77
+ elseif affect=="dodge" then
+  for s in all(bullets) do
+   s.y+=s.speed
+  local mx=flr(mouse.x)
+  local my=flr(mouse.y)
+    if frm_eff>=30 and
+     flr(s.x)>=mx-5 and flr(s.x)<=mx+5 and
+     flr(s.y)>=my-5 and flr(s.y)<=my+5 then
+     dodge_fail=true
+     bullets={}
+     eff=0
+    else
+     dodge_fail=false
+    end
+    if s.y>128 then
+     del(bullets,s)
+     add(bullets,{
+     x=rnd(128),
+     y=0,
+     speed=rnd(2)+1
+     })
+    end
+  end
+ end
+ if frm_eff>=last then
+  if not dodge_fail and eff==6 then
+   p_points=p_points*2
+  end
+   bullets={}
+   init_bullets()
+   per_click=1
+   mult_upg=1
+   frm_eff=0
+   eff=0
+ end
+end
+
+
+function init_bullets()
+ 
+ for i=1,30 do
+  local new_bullet={
+  x=rnd(128),
+  y=rnd(128),
+  speed=(2)+1
+  }
+  add(bullets,new_bullet)
+ end
+end
+-->8
+--upgrades--
+function init_upgrade()
+
+ uprgade_appear=false
+
+ upg={pps=0,
+ tree={purchase=0,cost=1,production=0,base=100,final=100},
+ pico={purchase=0,cost=1,production=0,base=1100,final=1100},
+ scr={purchase=0,cost=1,production=0,base=12000,final=12000},
+ click_purchase=1
+ }
+ 
+ tree_sell=false
+ pico_sell=false
+ bought=nil
+ sell=nil
+ 
+ tr_description={
+ "description:",
+ "tree",
+ "produces",
+ "one p point",
+ "per second"
+ }
+ 
+ pco_description={
+ "description:",
+ "pico",
+ "produces",
+ "eight p points",
+ "per second"
+ }
+ 
+ scr_description={
+ "description:",
+ "it's me",
+ "w--, i make",
+ "50 p points",
+ "per second"
+ }
+ 
+ click_description={
+ "description:",
+ "your mouse",
+ "will make",
+ "2x p points",
+ "per click"
+ }
+end
+
+
+function update_upgrade()
+
+ upg.pps+=1
+ 
+ if upg.pps>=30 and not pause then
+  p_points+=mult_upg*upg.tree.production
+  p_points+=mult_upg*upg.pico.production
+  p_points+=mult_upg*upg.scr.production
+  if game_sequence>=4 then
+   arrow_cooldown+=1
+   sadness_timer+=1
+  end
+  in_game_time_sec+=1
+  upg.pps=0
+ end
+ 
+ if game_sequence==4 then
+  tree_appear=true
+  pico_appear=true
+  click_appear=true
+  game_sequence=5
+ end
+
+if not active_dialogue then
+ if p_points>0 and game_sequence==5 then
+  game_sequence=6
+ elseif upg.tree.purchase==1 and game_sequence<=6 then
+  game_sequence=7
+ elseif upg.pico.purchase==1 and game_sequence<=11 then
+  game_sequence=12
+ elseif upg.scr.purchase==1 and game_sequence<=15 then
+  game_sequence=16
+ elseif p_points>32766 and game_sequence<=18 then
+  game_sequence=19
+ elseif game_sequence==20 then
+  secret_sequence+=1
+  dset(0,secret_sequence)
+ end
+end
+ 
+ 
+ if bought and not pause then
+  if bought=="click" then
+   upg.click_purchase=2
+   click_appear=false
+   p_points-=500
+   bought=nil
+   return
+  end
+ local u=upg[bought]
+  if sell=="sell tree" or sell=="sell pico" then
+   p_points+=u.base
+   u.purchase-=1
+   u.cost-=0.20
+   sell=nil
+   bought=nil
+ else
+ u.final=ceil(u.cost*u.base)
+ u.purchase+=1
+ p_points-=u.final
+ u.cost+=0.20
+ u.production+=1
+
+  if bought=="tree" then
+   tree_sell=true
+  elseif bought=="pico" then
+   pico_sell=true
+   scr_appear=true
+   u.production+=7
+  elseif bought=="scr" then
+   u.production+=46
+  end
+  bought=nil
+  end
+ end
+end
+
+
+function draw_upgrade()
+
+ --button to buy tree upgrades
+ if tree_appear then
+  if not click_count and mouse_location==6 then 
+  sspr(1,33,64,15,93,15,66,17)
+  draw_upg_stats(tr_description,upg.tree.final,upg.tree.purchase,upg.tree.production)
+  elseif appear_menu then
+  spr(6)
+  else 
+   if p_points>=upg.tree.base and click_count and mouse_location==6 then
+   bought="tree"
+   else sspr(1,33,64,15,95,17,64,15) 
+   end
+  end
+ end 
+
+ --button to buy pico upgrades
+ if pico_appear then
+  if not click_count and mouse_location==22 then 
+  sspr(1,49,64,15,93,31,64,18)
+  draw_upg_stats(pco_description,upg.pico.final,upg.pico.purchase,upg.pico.production)
+  elseif appear_menu then
+  spr(6)
+  else
+   if p_points>=upg.pico.base and click_count and mouse_location==22 then
+   bought="pico"
+   else sspr(1,49,64,15,95,33,64,16) 
+   end
+  end
+ end 
+ 
+ --button to buy me upgrades
+ if scr_appear then
+  if not click_count and mouse_location==9 then 
+  sspr(41,33,32,15,48,3,32,18)
+  draw_upg_stats(scr_description,upg.scr.final,upg.scr.purchase,upg.scr.production)
+  elseif appear_menu then
+  spr(6)
+  else
+   if p_points>=upg.scr.base and click_count and mouse_location==9 then
+   bought="scr"
+   else sspr(41,33,32,15,50,4,32,16) 
+   end
+  end
+ end   
+   
+  --button for 2x click upgrade
+  if click_appear then
+  if not click_count and mouse_location==24 then 
+  sspr(41,49,16,16,104,56,18,18)
+  print("cost: 500",1,52)
+  print("permant upgrade",1,58)
+  print(click_description[1],1,64)
+  print(click_description[2],1,70)
+  print(click_description[3],1,76)
+  print(click_description[4],1,82)
+  print(click_description[5],1,88)
+  elseif appear_menu then
+  spr(6)
+  else
+   if p_points>=500 and click_count and mouse_location==24 then
+   bought="click"
+   else sspr(41,49,16,16,106,58,16,16) 
+   end
+  end
+ end 
+ 
+ --sell button for tree upgrade
+ if tree_sell and upg.tree.purchase>0 then
+  if not click_count and mouse_location==23 then
+  sspr(1,64,24,9,2,10,25,10)
+  draw_upg_stats(sell_tree,100,upg.tree.purchase,"your trees")
+  elseif appear_menu then
+  spr(6)
+  else
+   if click_count and mouse_location==23 then
+   sell="sell tree"
+  bought="tree"
+   upg.tree.production-=1
+   else sspr(1,64,24,9,2,10,24,9)
+   end
+  end
+ end
+ 
+  --sell button for pico upgrade
+  if pico_sell and upg.pico.purchase>0 then
+  if not click_count and mouse_location==25 then
+  sspr(1,80,24,9,2,25,25,10)
+  draw_upg_stats(sell_pico,1100,upg.pico.purchase,"your picos")
+  elseif appear_menu then
+  spr(6)
+  else
+   if click_count and mouse_location==25 then
+   sell="sell pico"
+   bought="pico"
+   upg.pico.production-=8
+   else sspr(1,80,24,9,2,25,24,9)
+   end
+  end
+ end
+end 
+
+
+function draw_upg_stats(stats,cost,own,makes)
+ if stats==sell_tree or stats==sell_pico then
+ print("sell: "..cost,1,46)
+ print("p_points",1,52)
+ print("own: "..own,1,58)
+ print("description:",1,64)
+ print("clicking this",1,70)
+ print("button will",1,76)
+ print("sell one of",1,82)
+ print(makes,1,88)
+ else
+ print("cost: "..cost,1,46)
+ print("own: "..own,1,52)
+ print("makes: "..makes,1,58)
+ print(stats[1],1,64)
+ print(stats[2],1,70)
+ print(stats[3],1,76)
+ print(stats[4],1,82)
+ print(stats[5],1,88)
+ end
+end
+ 
+-->8
+--menu--
+
+function init_menu()
+
+appear_menu=false
+end
+
+
+function update_menu()
+
+ if not pause and click_count and mouse_location==7 then
+  if not appear_menu then
+  appear_menu=true
+  background=1
+  elseif appear_menu or pause then
+  appear_menu=false
+  background=0
+  end
+ end
+end
+
+function draw_menu()
+
+ if appear_menu then
+ print("in game time "..in_game_time_min..":"..in_game_time_sec,0,0,7)
+ print("lifetime click count:"..lifetime_clicks,0,6,7)
+  if dev_tools then
+  print("dev tools enabled",0,12,13)
+  print("key s gs:"..""..game_sequence,0,18,13)
+  print("key o pp",0,24,13)
+  print("key m mp",0,30,13)
+  print("key a ac"..arrow_cooldown,0,36,13)
+  end
+ end
+ 
+ if mouse_location==7 then
+ draw_spritepal_swap(32,105,3,3,1,1,13)
+ elseif appear_menu then
+ draw_spritepal_swap(32,105,3,3,1,1,7)
+ else
+ spr(32,105,3,3,1) 
+ end
+end
+-->8
+--journals--
+
+--journal entry #9
+
+-- 2a 48 65 20 64 69 64 20 73 6f 6d 65 74 68 69 6e 67 20 0d 0a 0d 0a 2a 68 65 20 74 6f 6f 6b 20 61 77 61 79 20 75 73 20 0d 0a 0d 0a 
+-- 2a 53 63 72 61 74 63 68 20 69 73 20 67 6f 6e 65 20 0d 0a 0d 0a 
+-- 2a 4e 6f 77 20 49 20 61 6d 20 73 6f 6d 65 77 68 65 72 65 20 65 6c 73 65 2c 20 77 69 74 68 6f 75 74 20 6d 65 20 0d 0a 0d 0a 20 0d 0a 0d 0a 
+
+-- 2a 49 20 73 65 65 6d 20 74 6f 20 62 65 20 69 6e 20 61 20 6d 75 63 68 20 6d 6f 72 65 20 63 6f 6d 70 6c 65 78 20 70 72 6f 67 72 61 6d 6d 69
+-- 6e 67 20 65 6e 67 69 6e 65 20 74 68 61 6e 20 74 68 65 20 6c 61 73 74 2c 20 61 20 6c 69 7 47 46 c6 52 06 26 97 42 06 d6 f7 26 52 07 36 96 d6
+-- 96 c6 17 22 07 46 f2 07 76 86 57 26 52 04 92 06 16 d2 06 67 26 f6 d2 0 
+function init_ram()
+ poke(0xfade,49)
+ poke(0xfade+1,57)
+ poke(0xfade+2,53)
+ poke(0xfade+3,83)
+end
+
+
+--journal #10
+--music(5)
+-->8
+--dialogue--
+
+function init_dialogue_script()
+
+ start={
+ "by zachary hamner",
+ "  100% human made",
+ "start",
+ "[when (z) is shown press z key]",
+ "are you ever going to start?",
+ "end"
+ }
+ 
+ connection={
+ box="scratch",
+ role="scratch",
+ text={
+ "hello hello hello!",
+ "i'm scratch",
+ "but this is also scratch",
+ "and he doesn't talk much",
+ "do you want to meet my other",
+ "...friend?"
+  }
+ }
+ talkative={
+ box="fall",
+ role="???",
+ text={
+ "..........................."
+  }
+ }
+ 
+ real_boy={
+ box="scratch",
+ role="scratch",
+ text={
+ "i guess he's not feeling",
+ "to talkative today",
+ "anyways his name is fallposh",
+ "lets just get started now",
+ "click the other scratch to",
+ "gain [p points]",
+ "p points stand for",
+ "[purposeful points]",
+ "this is now the new purpose",
+ "of your life",
+ "and one last thing",
+ "if you don't click the re--",
+ "... the other scratch", 
+ "after a while he will get sad"
+  }
+ }
+ 
+ alone={
+ box="fall",
+ role="???",
+ text={
+ "*scratch, we shouldn't talk",
+ "to them",
+ "*they just want to waste our",
+ "time"
+  }
+ }
+ 
+ just_start={
+ box="scratch",
+ role="scratch",
+ text={
+ "i'm sorry",
+ "let's just get start"
+  } 
+ }
+ you_thought={
+ box="scratch",
+ role="fake scratch",
+ text={
+ " "
+  }
+ }
+ the_first_step={
+ box="scratch",
+ role="scratch",
+ text={
+ "good boy",
+ "you just made",
+ "the first step to",
+ "your new and",
+ "more purposeful life"
+  }
+ }
+ here={
+ box="fall",
+ role="fallposh",
+ text={
+ "*how about you be a good boy",
+ "and leave here before you",
+ "waste more time"
+  }
+ }
+ progress={
+ box="scratch",
+ role="scratch",
+ text={
+ "your doing very well",
+ "just make sure that you",
+ "never leave, or",
+ "you will lose",
+ "all of your progress",
+  }
+ }
+ free={
+ box="fall",
+ role="fallposh",
+ text={
+ "*leaving this game is",
+ "the only",
+ "way you will be free"
+  }
+ }
+ natural={
+ box="scratch",
+ role="scratch",
+ text={
+ "man your a natural at this",
+ "have you done this before?"
+  }
+ }
+ no={
+ box="scratch",
+ role="scratch",
+ text={
+ "hello hello hel--"
+  }
+ }
+ so_many={
+ box="scratch",
+ role="scratch",
+ text={
+ "wow! you have gotten",
+ " so many p points",
+ "keep going"
+  }
+ }
+ pointless={
+ box="fall",
+ role="fallposh",
+ text={
+ "*you know that p in p points",
+ "stand for",
+ "pointless"
+  }
+ }
+ once_again={
+ box="scratch",
+ role="scratch",
+ text={
+ "wow! once again you have gotten",
+ "so many p points",
+ "keep going"
+  }
+ }
+ 
+ 
+ looks_sad={
+ box="scratch",
+ role="scratch",
+ text={
+ "come on help him out",
+ "he looks sad"
+  }
+ }
+ pretty_please={
+ box="scratch",
+ role="scratch",
+ text={
+ "can you pretty please",
+ "put the other...",
+ "scratch out of his misery"
+  }
+ }
+ we_think={
+ box="fall",
+ role="fallposh",
+ text={
+ "i think he's sad because",
+ "he has to be here"
+  }
+ }
+ imposter={
+ box="scratch",
+ role="scratch",
+ text={
+ "i think maybe you forgot",
+ "how to play",
+ "when the re-- ...",
+ "other scratch is sad",
+ "click him",
+ "so he can be happy"
+  }
+ }
+ hand_out={
+ box="scratch",
+ role="scratch",
+ text={
+ "here i think you need help"
+  }
+ }
+ 
+ 
+ 
+ what={
+ box="scratch",
+ role="scratch",
+ text={
+ "........................."
+  }
+ }
+ the_limit={
+ box="scratch",
+ role="scratch",
+ text={
+ "wait what?",
+ "i think we reached the number",
+ "limit"
+  }
+ }
+ our_time={
+ box="fall",
+ role="fallposh",
+ text={
+ "now there is no reason to and",
+ "waste your time",
+ "waste our time",
+ "you should leave"
+  }
+ }
+ keep_going={
+ role="scratch",
+ box="scratch",
+ text={
+ "no i think you can keep going",
+ "even if it looks like the number",
+ "can't higher, it can",
+ "you can buy more upgrades",
+ "and especially focus on buying",
+ "more scratches",
+ "one more thing to remember",
+ "please don't leave or you will",
+ "lose all of your progress"
+  }
+ }
+ expected={
+ box="scratch",
+ role="scratch",
+ text={
+ "we reached the limit",
+ "get more scratches now"
+  }
+ }
+ 
+ 
+ good_boy={
+ box="fall",
+ role="fallposh",
+ text={
+ "thank you...",
+ "thank you for your contributions",
+ "this should turn out well for me",
+ "i did not think it",
+ "was going to happen",
+ "but i guess it did"
+  }
+ }
+end
+__gfx__
+00000000071000000000000000000000000088000000000000000000000000000000000000000000000000000000088888000000000000000000000000000000
+00000000177100000700000700000000000088000000000000000000000000000000000000000000000000000008888888880000000000000000000000000000
+00700700177710007007770070000000009977ff0000000000000000000000000000000000000000000000000088800000888000000000000000000000000000
+00077000177771007000070070000000009977ff0000000000000000000000000000000000000000000000000880000000008800000000000000000000000000
+00077000167777107000700070000000aa777777ee000000000000000000000000000000000000000000000088880ff000000880000000000000000000000000
+00700700167777107007000070000000aa777777ee000000000000000000000000000000000000000000000088088ff000ff0880000000000000000000000000
+0000000001661100700777007000000000bb77dd000000000000000000000000000000000000000000000008800f880ff0ff0088000000000000000000000000
+0000000000117700070000070000000000bb77dd000000000000000000000000000000000000000000000008800ff88ff0000088000000000000000000000000
+000000000001670000000000000000000000cc00000000000000000000000000000000000000000000000008800fff88f0ff0088000000000000000000000000
+000000000000100000000000000000000000cc00000000000000000000000000000000000000000000000008800ff00880ff0088000000000000000000000000
+0000000000000000000000000000000000000000000000000000000000000000000000000000000000000008800ff00f88ff0088000000000000000000000000
+0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000880ff00ff88f0880000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000008800000000880880000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000880000000088800000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000088800000888000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008888888880000000000000000000000000000
+00000000000000000000000000000000000000000000000090000000000000009000000000000000000000000000088888000000000000000000000000000000
+11111111111111111111100000000000000000000940000990000000094000099000000000000000000000000000000000000000000000000000000000000000
+10111010001011010110100000000000000000000999999991000000099999999100000000000000000000000000000000000000000000000000000000000000
+10010010111001010110100000000000000000000999999977100000099999997710000000000000000000000000000000000000000000000000000000000000
+10101010011010010110100000000000000000000997759977700000099775997770000000000000000000000000000000000000000000000000000000000000
+10111010111011010110100000000000000000001997779917710000199777991771000000000000000000000000000000000000000000000000000000000000
+1011101000101101100110000000000000000000999577911d57d000999577911d57d00000000000000000000000000000000000000000000000000000000000
+11111111111111111111100000000000000000009997777717777000999777771777700000000000000000000000000000000000000000000000000000000000
+000000000000000000000000000000000000000059f777711177700059f777711177700000000000000000000000000000000000000000000000000000000000
+000000000000000000000000000000000000000009977715d777000009977d777677000000000000000000000000000000000000000000000000000000000000
+000000000000000000000000000000000000000000977d777670000000977715d770000000000000000000000000000000000000000000000000000000000000
+000000000000000000000000000000000000000000001f771000000000001f771000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+09990000009999999999999999999990000000000999000000999999999999999999999000000000000000000000000000000000077777777777777000000000
+7aaa90000aaaaaaaaaaaaaaaaaaaaaa9000000007aaa90000aaaaaaaaaaaaaaaaaaaaaa900000000000000000000000000000000771111111111117700000000
+7aaaaaaaaaaaaaaaaaaaaa333aaaaaa9000000007aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa900000000000000000000000000000000711111100111111700000000
+7a000a00aa000a000aaaa83383aaaaa9000000007a000aa00a00aaa0aa000aa00a0a0aa900000000000000000000000000000000711111100011111700000000
+7aa0aa0a0a0aaa0aaaaaa33433aaaaa9000000007a0aaa0aaa0a0a0a0aa0aa0aaa0a0aa900000000000000000000000000000000711111110001111700000000
+7aa0aa00aa00aa00aaaaaa343aaaaaa9000000007aa0aa0aaa00aa000aa0aa0aaa000aa900000000000000000000000000000000711111111000111700000000
+7aa0aa00aa0aaa0aaaaaaaa4aaaaaaa9000000007aaa0a0aaa00aa0a0aa0aa0aaa0a0aa900000000000000000000000000000000711111111100011700000000
+7aa0aa0a0a000a000aaaaaa4aaaaaaa9000000007a000aa00a0a0a0a0aa0aaa00a0a0aa900000000000000000000000000000000710000000000001700000000
+7aaaaaaaaaaaaaaaaaaaaaa4aaaaaaa9000000007aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa900000000000000000000000000000000710000000000001700000000
+6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9000000006aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa900000000000000000000000000000000711111111100011700000000
+066aaaaaa9999999999999999999999000000000066aaaaaa9999999999999999999999000000000000000000000000000000000711111111000111700000000
+00006aaa9000000000000000000000000000000000006aaa90000000000000000000000000000000000000000000000000000000711111110001111700000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711111100011111700000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000711111100111111700000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000771111111111117700000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000077777777777777000000000
+09990000009999999999999999999990000000000999999999999900000000000000000000000000000000000000000000000000077777777777777000000000
+7aaa90000aaaaaaaaaaaaaaa88aaaaa9000000007aaaaaaaaaaaaa90000000000000000000000000000000000000000000000000771111111111117700000000
+7aaaaaaaaaaaaaaaaaaaaaaa88aaaaa9000000007aaaaa71aaaaaaa9000000000000000000000000000000000000000000000000711111100111111700000000
+7a000aa000aa00aa00aaaa997766aaa9000000007aaaa1771aaaaaa9000000000000000000000000000000000000000000000000711111000011111700000000
+7a0aa0aa0aa0aaa0aa0aaa997766aaa9000000007aaaa17771aaaaa9000000000000000000000000000000000000000000000000711110000001111700000000
+7a000aaa0aa0aaa0aa0aaa777777eea9000000007aaaa177771aaaa9000000000000000000000000000000000000000000000000711100000000111700000000
+7a0aaaaa0aa0aaa0aa0aaa777777eea9000000007aaaa1677771aaa9000000000000000000000000000000000000000000000000711000100100011700000000
+7a0aaaa000aa00aa00aaaabb77ddaaa9000000007aaaa1677771aaa9000000000000000000000000000000000000000000000000710001100110001700000000
+7aaaaaaaaaaaaaaaaaaaaabb77ddaaa90000000007aaaa16611aaaa9000000000000000000000000000000000000000000000000710011100111001700000000
+6aaaaaaaaaaaaaaaaaaaaaaaccaaaaa90000000007aaaaa1177aaaa9000000000000000000000000000000000000000000000000711111100111111700000000
+066aaaaaa999999999999999cc99999000000000007aaaaa167aaaa9000000000000000000000000000000000000000000000000711111100111111700000000
+00006aaa90000000000000999999000000000000007aaaaaa1aaaaa9000000000000000000000000000000000000000000000000711111100111111700000000
+00000000000000000000000000000000000000000006aaaaaaaaaaa9000000000000000000000000000000000000000000000000711111100111111700000000
+0000000000000000000000000000000000000000000066aaaaaaaaa9000000000000000000000000000000000000000000000000711111100111111700000000
+000000000000000000000000000000000000000000000066aaaaaaa9000000000000000000000000000000000000000000000000771111111111117700000000
+00000000000000000000000000000000000000000000000066666660000000000000000000000000000000000000000000000000077777777777777000000000
+07777777777777777777777000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77000700070777077775557700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+70777707770777077753335700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77077700770777077753335700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77707707770777077753435700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77770707770777077775457700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+70007700070007007777477700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77777777777777777777477700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+06666666666666666666666000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+07777777777777777777777000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77000700070777077777777700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+70777707770777077777877700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+770777007707770777797f7700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+777077077707770777a777e700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+7777070777077707777b7d7700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+70007700070007000777c77700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77777777777777777777777700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+06666666666666666666666000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777777000777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777770070077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77777770777077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777770070077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777777000777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77777770007777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777700707777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777007707777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77770777700077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77700770000000777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77707700707700077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77707707707770077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77707777707770077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77700777707770077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77770077707700777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777000000007777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+77777777707777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777777707777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77770077707777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77700007707777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77700007707777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77770007007777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+77777770077777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777
+__map__
+1010101010100909090910101507070700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+1717171010000909090900000007070700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+1010101010151515151515150606060600292929000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+1919191015101508081515150606060600290000290000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+1010101010151508080815151616161629290000002929000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+101015151515150808081515161616162a2a000000002a00002a002a002a2a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+10101015151515080815151515151515002a2a2a2a2a2a2a2a002a2a2a2a2a2a0000002a00002a2a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+1010101515151515151510101518181529000000000000290000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+1010101010101010101010101018181000292929000029000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000000000000029292929000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+__sfx__
+0101001200000131201711015110141000f100100000e00000000000000000000000000000000000000000000000000000000002a1002d1002710027100281002c10000000000000000000000000000000000000
+28160020170501705017050170501766215050130501366213050110501300012000120400e0400905007050000001e0502205000000230501e200260500000002050030500305004050040500a0500e0500e050
+000d00071c7501a7501f7101f7501c7101c7500e7100b700097001e7001d700147002670000000000000b70000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0002001200000124200e41015410000000e4001340000000000000000000000000001710000000000000000015100000000000000000000000000000000000000000000000000000000000000000000000000000
+091800201545200000000001545217422104320c442104521545200000000001545217422104320c442104521545200000000001545217422104320c442104521545200000000001545217422104320c44210452
+0918000021152000000000021152000000000000000000002115200000000002115200000000000000000000211520000000000211520000000000000000000021152000003b1002115200000000000000000000
+011800001567200000000001562317600106000c623106211562200000000001567317600106000c623106211562200000000001567317600106000c623106211562200000000001567300000000000c62310624
+011800001545200000000001540017400104001340010452154520000000000154001740010400134001045215452000000000015400174001040013400104521545200000000001540017400104001340015452
+011800000e7500000000000000000000000000000000e7500e7500000000000000000000000000000000e7500e7500000000000000000000000000000000e7500e7500000000000000000000000000000000e750
+0b1600210e0500670009700110501e7001e7000e0501105000000100501105011050000000c0500d0500e0500670009700110501e700000000e0501105000000100501105011050000000c0500d0500e05000000
+01160000000000000013610096000f3001a1000a6001c6001c6100e60000000000000000000000000001d610000000000013610000000000000000000001c6101c6000e60000000000000000000000000001d610
+001000000f6000f6000f6000e6000060016600186001c600196001b600000000d600096000460000600000000000016600186000000000000196001d600000000000000000000000000000000000000000000000
+001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+481c00000e41000000000001c300114101341013410000000e4100000000000000000c410000000000000000114100000013410134100e4100c4100000013313000001132013320000001332011300133000e320
+111800141066300000000000000000000107630000000000000001076300000000000000000000100630000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+001800000f1000f10000000000000000018100181001160010100000000e10000000111000f100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0110002011065150650e0651006500005000050000511065150650e0651006510005000050000511065150650e065100650e005100050000511065150650e0651006500005100051111115111126620000000000
+011000000000000000000700460204600000000460000070000100002004602000300005000030000100003000040000300001004602000700006000070000600006000060000000000000000000000000000000
+01100000000000f6000f60000000000000c6230c62200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6230e623000000000000000
+__music__
+01 010b4344
+01 07050844
+03 04050644
+03 090a4344
+03 0f4a4344
+01 12134344
+03 13144344
+
